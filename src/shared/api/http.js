@@ -44,8 +44,8 @@ export function normalizePage(page = {}) {
 }
 
 export async function request(path, options = {}) {
-  const { query, headers, ...fetchOptions } = options
-  const token = await accessTokenProvider()
+  const { query, headers, skipAuth = false, ...fetchOptions } = options
+  const token = skipAuth ? null : await accessTokenProvider()
   let response
   try {
     response = await fetch(`${API_BASE_URL}${path}${buildQuery(query)}`, {

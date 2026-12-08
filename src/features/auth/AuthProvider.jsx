@@ -8,7 +8,7 @@ function developmentUser() {
   if (!env.DEV || env.VITE_ENABLE_DEV_AUTH !== 'true') return null
   const validRoles = new Set(Object.values(ROLES))
   const role = validRoles.has(env.VITE_DEV_AUTH_ROLE) ? env.VITE_DEV_AUTH_ROLE : ROLES.WAREHOUSE_MANAGER
-  return { userId: 'development-preview', email: 'preview@localhost', fullName: 'Development Preview', role, dealerId: role === ROLES.DEALER ? 'development-dealer' : null, accessToken: null, previewOnly: true }
+  return { userId: 'development-preview', email: 'preview@localhost', fullName: 'Development Preview', role, dealerId: role === ROLES.DEALER ? 'development-dealer' : null, accessToken: null, mustChangePassword: false, previewOnly: true }
 }
 
 const STORAGE_KEY = 'sstorage.auth'
@@ -57,7 +57,7 @@ export default function AuthProvider({ children, initialUser = null, authAdapter
   }, [authAdapter])
 
   useEffect(() => {
-    configureHttpAuthHandlers({ onUnauthorized: () => { setCurrentUser(null); storeUser(null) }, onForbidden: (error) => setAuthorizationError(error) })
+    configureHttpAuthHandlers({ onUnauthorized: () => { configureAccessTokenProvider(() => null); setCurrentUser(null); storeUser(null) }, onForbidden: (error) => setAuthorizationError(error) })
     return () => configureHttpAuthHandlers()
   }, [])
 
@@ -69,12 +69,13 @@ export default function AuthProvider({ children, initialUser = null, authAdapter
     establishSession(user) {
       const validUser = validateCurrentUser(user)
       if (!validUser?.accessToken) throw new Error('Thông tin phiên đăng nhập không hợp lệ.')
+      configureAccessTokenProvider(() => validUser.previewOnly ? null : validUser.accessToken)
       setCurrentUser(validUser)
       storeUser(validUser)
     },
     async logout() {
       try { await authAdapter?.logout?.() }
-      finally { setCurrentUser(null); storeUser(null) }
+      finally { configureAccessTokenProvider(() => null); setCurrentUser(null); storeUser(null) }
     },
   }), [authAdapter, authorizationError, currentUser, loading])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

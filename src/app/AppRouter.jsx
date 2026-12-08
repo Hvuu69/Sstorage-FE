@@ -3,6 +3,7 @@ import { appRoutes, canAccessRoute, firstRouteForRole } from './routeConfig.js'
 import { useAuth } from '../features/auth/authContext.js'
 import { ProtectedRoute, PublicOnlyRoute } from '../features/auth/ProtectedRoute.jsx'
 import LoginPage from '../features/auth/pages/LoginPage.jsx'
+import ChangeInitialPasswordPage from '../features/auth/pages/ChangeInitialPasswordPage.jsx'
 import CategoryPage from '../features/categories/pages/CategoryPage.jsx'
 import DashboardPage from '../features/dashboard/pages/DashboardPage.jsx'
 import { ForbiddenPage, NotFoundPage } from '../features/integration/ErrorPages.jsx'
@@ -11,10 +12,11 @@ import ProductPage from '../features/products/pages/ProductPage.jsx'
 import UnitPage from '../features/units/pages/UnitPage.jsx'
 import UserAdminPage from '../features/users/pages/UserAdminPage.jsx'
 import RolesPage from '../features/roles/pages/RolesPage.jsx'
+import AuditLogPage from '../features/audit/pages/AuditLogPage.jsx'
 import AuthLayout from '../shared/layout/AuthLayout.jsx'
 import MainLayout from '../shared/layout/MainLayout.jsx'
 
-const activePages = { dashboard: <DashboardPage />, products: <ProductPage />, categories: <CategoryPage />, units: <UnitPage />, users: <UserAdminPage />, roles: <RolesPage /> }
+const activePages = { dashboard: <DashboardPage />, products: <ProductPage />, categories: <CategoryPage />, units: <UnitPage />, users: <UserAdminPage />, roles: <RolesPage />, audit: <AuditLogPage /> }
 
 function HomeRedirect() {
   const { currentUser } = useAuth()
@@ -31,6 +33,7 @@ export default function AppRouter() {
   return <Routes>
     <Route element={<PublicOnlyRoute />}><Route element={<AuthLayout />}><Route path="/login" element={<LoginPage />} /></Route></Route>
     <Route element={<ProtectedRoute />}>
+      <Route element={<AuthLayout />}><Route path="/change-password" element={<ChangeInitialPasswordPage />} /></Route>
       <Route path="/forbidden" element={<ForbiddenPage />} />
       <Route element={<MainLayout />}>
         <Route index element={<HomeRedirect />} />

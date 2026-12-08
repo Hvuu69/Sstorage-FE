@@ -17,15 +17,20 @@ export function toCurrentUser(response) {
     fullName: response.fullName ?? response.name ?? email,
     role,
     dealerId: response.dealerId ?? null,
+    mustChangePassword: response.mustChangePassword === true,
     accessToken: response.accessToken,
   }
 }
 
 export const authApi = {
+  changeInitialPassword: ({ password, confirmPassword }) => request('/api/auth/change-initial-password', {
+    method: 'POST', body: JSON.stringify({ password, confirmPassword }),
+  }),
   login: async ({ email, password }) => {
     const response = await request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: email.trim(), password }),
+      skipAuth: true,
     })
     return toCurrentUser(response)
   },

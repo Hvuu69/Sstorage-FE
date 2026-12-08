@@ -22,7 +22,7 @@ function UserForm({ user, currentUser, onClose, onSaved }) {
     email: user?.email ?? '',
     role: user?.role ?? ROLES.WAREHOUSE_STAFF,
     dealerId: user?.dealerId ?? '',
-    password: '',
+    employeeCode: user?.employeeCode ?? '',
   })
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -32,19 +32,22 @@ function UserForm({ user, currentUser, onClose, onSaved }) {
     event.preventDefault()
     setSaving(true)
     setErrors({})
-    const payload = {
+    const payload = user ? {
       fullName: form.fullName.trim(),
       email: form.email.trim(),
       role: form.role,
       dealerId: form.role === ROLES.DEALER ? form.dealerId.trim() : null,
+    } : {
+      email: form.email.trim(),
+      employeeCode: form.employeeCode.trim() || null,
+      role: form.role,
+      dealerId: form.role === ROLES.DEALER ? form.dealerId.trim() : null,
     }
-    if (user) payload.newPassword = form.password
-    else payload.password = form.password
 
     try {
       if (user) await userApi.update(user.id, payload)
       else await userApi.create(payload)
-      notify(user ? 'Đã cập nhật tài khoản.' : 'Đã tạo tài khoản.')
+      notify(user ? 'Đã cập nhật tài khoản.' : 'Đã tạo tài khoản và gửi thông tin đăng nhập qua email.')
       await onSaved()
       onClose()
     } catch (error) {
@@ -57,18 +60,28 @@ function UserForm({ user, currentUser, onClose, onSaved }) {
 
   return <form onSubmit={submit}>
     <div className="modal-body">
-      <Field label="Họ và tên *" error={errors.fullName}><Input required maxLength="150" value={form.fullName} onChange={update('fullName')} /></Field>
-      <Field label="Email đăng nhập *" error={errors.email} hint={isSelf ? 'Không thể tự đổi email đăng nhập khi đang dùng tài khoản này.' : undefined}><Input required type="email" autoComplete="off" maxLength="254" value={form.email} onChange={update('email')} disabled={isSelf} /></Field>
-      <Field label="Vai trò *" error={errors.role}>
-        <Select required value={form.role} disabled={isSelf} onChange={update('role')}>
-          {ROLE_OPTIONS.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
-        </Select>
-        {isSelf && <small className="field-hint">Không thể tự thay đổi vai trò quản trị của tài khoản đang dùng.</small>}
-      </Field>
-      {form.role === ROLES.DEALER && <Field label="Mã đại lý (UUID) *" error={errors.dealerId} hint="Nhập mã đại lý đã tồn tại trong hệ thống."><Input required value={form.dealerId} onChange={update('dealerId')} /></Field>}
-      <Field label={user ? 'Mật khẩu mới' : 'Mật khẩu khởi tạo *'} error={errors[user ? 'newPassword' : 'password']} hint={user ? 'Để trống nếu không đổi mật khẩu.' : 'Tối thiểu 8 ký tự.'}>
-        <Input required={!user} type="password" autoComplete="new-password" minLength={user ? undefined : 8} maxLength="72" value={form.password} onChange={update('password')} />
-      </Field>
+      {user ? <>
+        <Field label="Họ và tên *" error={errors.fullName}><Input required maxLength="150" value={form.fullName} onChange={update('fullName')} /></Field>
+        <Field label="Email đăng nhập *" error={errors.email} hint={isSelf ? 'Không thể tự đổi email đăng nhập khi đang dùng tài khoản này.' : undefined}><Input required type="email" autoComplete="off" maxLength="254" value={form.email} onChange={update('email')} disabled={isSelf} /></Field>
+        <Field label="Vai trò *" error={errors.role}>
+          <Select required value={form.role} disabled={isSelf} onChange={update('role')}>
+            {ROLE_OPTIONS.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
+          </Select>
+          {isSelf && <small className="field-hint">Không thể tự thay đổi vai trò quản trị của tài khoản đang dùng.</small>}
+        </Field>
+        {form.role === ROLES.DEALER && <Field label="Mã đại lý (UUID) *" error={errors.dealerId} hint="Nhập mã đại lý đã tồn tại trong hệ thống."><Input required value={form.dealerId} onChange={update('dealerId')} /></Field>}
+        <Field label="Mã số nhân viên"><Input value={form.employeeCode || 'Chưa có'} readOnly /></Field>
+      </> : <>
+        <Field label="Email tài khoản *" error={errors.email} hint="Thông tin đăng nhập sẽ được gửi đến email này."><Input required type="email" autoComplete="email" maxLength="254" value={form.email} onChange={update('email')} /></Field>
+        <Field label="Mã số nhân viên" error={errors.employeeCode} hint="Để trống để hệ thống tự tạo mã."><Input maxLength="30" value={form.employeeCode} onChange={update('employeeCode')} placeholder="Ví dụ: NV000123" /></Field>
+        <Field label="Vai trò *" error={errors.role}>
+          <Select required value={form.role} onChange={update('role')}>
+            {ROLE_OPTIONS.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
+          </Select>
+        </Field>
+        {form.role === ROLES.DEALER && <Field label="Mã đại lý (UUID) *" error={errors.dealerId} hint="Nhập mã đại lý đã tồn tại trong hệ thống."><Input required value={form.dealerId} onChange={update('dealerId')} /></Field>}
+        <small className="field-hint">Mật khẩu tạm thời sẽ gửi qua email. Người dùng sẽ được chuyển đến trang đổi mật khẩu sau lần đăng nhập đầu tiên.</small>
+      </>}
     </div>
     <div className="modal-actions"><Button variant="secondary" onClick={onClose} disabled={saving}>Hủy</Button><Button type="submit" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu tài khoản'}</Button></div>
   </form>
@@ -117,6 +130,7 @@ export default function UserAdminPage() {
   const columns = [
     { key: 'fullName', label: 'Họ và tên', render: (user) => <strong>{user.fullName}</strong> },
     { key: 'email', label: 'Email' },
+    { key: 'employeeCode', label: 'Mã nhân viên', render: (user) => user.employeeCode ?? '—' },
     { key: 'role', label: 'Vai trò', render: (user) => ROLE_LABELS[user.role] ?? user.role },
     { key: 'status', label: 'Trạng thái', render: (user) => <StatusBadge status={user.status} labels={STATUS_LABELS} /> },
     { key: 'dealerId', label: 'Mã đại lý', render: (user) => user.dealerId ?? '—' },
@@ -129,7 +143,7 @@ export default function UserAdminPage() {
   ]
 
   return <div className="page">
-    <PageHeader title="Quản lý tài khoản" description="Tạo tài khoản, gán vai trò và kiểm soát trạng thái truy cập." actions={<Button onClick={() => setDialog({ type: 'form' })}>+ Tạo tài khoản</Button>} />
+    <PageHeader title="Quản lý tài khoản" description="Tạo tài khoản nhân viên bằng email, quản lý thông tin và trạng thái truy cập." actions={<Button onClick={() => setDialog({ type: 'form' })}>+ Tạo tài khoản</Button>} />
     <section className="card">
       <form className="toolbar user-filters" onSubmit={searchUsers}>
         <SearchBar value={query} onChange={setQuery} label="Tìm tài khoản" placeholder="Tên hoặc email…" />

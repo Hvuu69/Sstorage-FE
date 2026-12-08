@@ -6,7 +6,7 @@ const validRoles = new Set(Object.values(ROLES))
 
 export function validateCurrentUser(user) {
   if (!user || !user.userId || !user.email || !user.fullName || !validRoles.has(user.role)) return null
-  return { userId: user.userId, email: user.email, fullName: user.fullName, role: user.role, dealerId: user.dealerId ?? null, accessToken: user.accessToken ?? null, previewOnly: Boolean(user.previewOnly) }
+  return { userId: user.userId, email: user.email, fullName: user.fullName, role: user.role, dealerId: user.dealerId ?? null, accessToken: user.accessToken ?? null, mustChangePassword: Boolean(user.mustChangePassword), previewOnly: Boolean(user.previewOnly) }
 }
 
 export function useAuth() {

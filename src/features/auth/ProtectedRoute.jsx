@@ -8,6 +8,7 @@ export function ProtectedRoute({ roles }) {
   const location = useLocation()
   if (loading) return <LoadingState label="Đang kiểm tra phiên đăng nhập…" fullPage />
   if (!currentUser) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (currentUser.mustChangePassword && location.pathname !== '/change-password') return <Navigate to="/change-password" replace />
   if (roles && !roles.includes(currentUser.role)) return <Navigate to="/forbidden" replace />
   return <Outlet />
 }
@@ -15,5 +16,5 @@ export function ProtectedRoute({ roles }) {
 export function PublicOnlyRoute() {
   const { currentUser, loading } = useAuth()
   if (loading) return <LoadingState label="Đang kiểm tra phiên đăng nhập…" fullPage />
-  return currentUser ? <Navigate to={firstRouteForRole(currentUser.role)} replace /> : <Outlet />
+  return currentUser ? <Navigate to={currentUser.mustChangePassword ? '/change-password' : firstRouteForRole(currentUser.role)} replace /> : <Outlet />
 }
