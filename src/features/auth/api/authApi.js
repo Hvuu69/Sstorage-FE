@@ -11,27 +11,37 @@ export function toCurrentUser(response) {
     throw new Error('Máy chủ trả về thông tin đăng nhập không hợp lệ.')
   }
 
-  return {
+  const user = {
     userId: response.userId ?? response.id ?? email,
     email,
     fullName: response.fullName ?? response.name ?? email,
     role,
     dealerId: response.dealerId ?? null,
-    mustChangePassword: response.mustChangePassword === true,
     accessToken: response.accessToken,
   }
+  if (response.mustChangePassword === true) user.mustChangePassword = true
+  return user
 }
 
+const anonymousPost = (path, body) => request(path, {
+  method: 'POST',
+  body: JSON.stringify(body),
+  skipAuth: true,
+  skipAuthRedirect: true,
+})
+
 export const authApi = {
+  requestPasswordReset: ({ email }) => anonymousPost('/api/auth/password-reset/request', { email: email.trim() }),
+  verifyPasswordResetOtp: ({ email, otp }) => anonymousPost('/api/auth/password-reset/verify', { email: email.trim(), otp }),
+  completePasswordReset: ({ email, resetToken, password, confirmPassword }) => anonymousPost('/api/auth/password-reset/complete', {
+    email: email.trim(), resetToken, password, confirmPassword,
+  }),
   changeInitialPassword: ({ password, confirmPassword }) => request('/api/auth/change-initial-password', {
-    method: 'POST', body: JSON.stringify({ password, confirmPassword }),
+    method: 'POST',
+    body: JSON.stringify({ password, confirmPassword }),
   }),
   login: async ({ email, password }) => {
-    const response = await request('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email: email.trim(), password }),
-      skipAuth: true,
-    })
+    const response = await anonymousPost('/api/auth/login', { email: email.trim(), password })
     return toCurrentUser(response)
   },
   restoreSession: async (currentUser) => {

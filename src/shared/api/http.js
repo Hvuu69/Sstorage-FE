@@ -3,6 +3,7 @@ const API_BASE_URL = (env.VITE_API_BASE_URL ?? 'http://localhost:8081').replace(
 
 let accessTokenProvider = () => null
 let authHandlers = { onUnauthorized: null, onForbidden: null }
+const pendingGetRequests = new Map()
 
 export class ApiError extends Error {
   constructor(problem, status, fallbackMessage) {
@@ -20,7 +21,10 @@ export function configureAccessTokenProvider(provider) {
 }
 
 export function configureHttpAuthHandlers(handlers = {}) {
-  authHandlers = { onUnauthorized: handlers.onUnauthorized ?? null, onForbidden: handlers.onForbidden ?? null }
+  authHandlers = {
+    onUnauthorized: handlers.onUnauthorized ?? null,
+    onForbidden: handlers.onForbidden ?? null,
+  }
 }
 
 export function buildQuery(params = {}) {
@@ -43,12 +47,10 @@ export function normalizePage(page = {}) {
   }
 }
 
-export async function request(path, options = {}) {
-  const { query, headers, skipAuth = false, ...fetchOptions } = options
-  const token = skipAuth ? null : await accessTokenProvider()
+async function executeRequest(url, fetchOptions, headers, token, skipAuthRedirect) {
   let response
   try {
-    response = await fetch(`${API_BASE_URL}${path}${buildQuery(query)}`, {
+    response = await fetch(url, {
       ...fetchOptions,
       credentials: 'omit',
       headers: {
@@ -59,22 +61,45 @@ export async function request(path, options = {}) {
       },
     })
   } catch (error) {
-    if (error?.name === 'AbortError') throw new ApiError({ detail: 'Yêu cầu đã bị hủy.', errorCode: 'REQUEST_ABORTED' }, 0)
+    if (error?.name === 'AbortError') {
+      throw new ApiError({ detail: 'Yêu cầu đã bị hủy.', errorCode: 'REQUEST_ABORTED' }, 0)
+    }
     throw new ApiError({ detail: 'Không thể kết nối tới máy chủ.', errorCode: 'NETWORK_ERROR' }, 0)
   }
 
   if (!response.ok) {
     let problem = null
-    try { problem = await response.json() } catch { /* response is not JSON */ }
+    try { problem = await response.json() } catch { /* Response may not be JSON. */ }
     const error = new ApiError(problem, response.status,
       response.status === 401 ? 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.'
         : response.status === 403 ? 'Bạn không có quyền thực hiện thao tác này.' : undefined)
-    if (response.status === 401) authHandlers.onUnauthorized?.(error)
-    if (response.status === 403) authHandlers.onForbidden?.(error)
+
+    if (!skipAuthRedirect && response.status === 401) authHandlers.onUnauthorized?.(error)
+    if (!skipAuthRedirect && response.status === 403) authHandlers.onForbidden?.(error)
     throw error
   }
 
   if (response.status === 204) return null
   const contentType = response.headers.get('content-type') ?? ''
   return contentType.includes('json') ? response.json() : response.text()
+}
+
+export async function request(path, options = {}) {
+  const { query, headers, skipAuth = false, skipAuthRedirect = false, ...fetchOptions } = options
+  const token = skipAuth ? null : await accessTokenProvider()
+  const url = `${API_BASE_URL}${path}${buildQuery(query)}`
+  const method = (fetchOptions.method ?? 'GET').toUpperCase()
+  const canDeduplicate = method === 'GET' && !fetchOptions.signal
+  const requestKey = canDeduplicate ? `${url}::${token ?? 'anonymous'}` : null
+
+  if (requestKey && pendingGetRequests.has(requestKey)) return pendingGetRequests.get(requestKey)
+
+  const operation = executeRequest(url, fetchOptions, headers, token, skipAuthRedirect)
+  if (requestKey) pendingGetRequests.set(requestKey, operation)
+
+  try {
+    return await operation
+  } finally {
+    if (requestKey && pendingGetRequests.get(requestKey) === operation) pendingGetRequests.delete(requestKey)
+  }
 }

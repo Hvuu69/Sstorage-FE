@@ -3,20 +3,45 @@ import { appRoutes, canAccessRoute, firstRouteForRole } from './routeConfig.js'
 import { useAuth } from '../features/auth/authContext.js'
 import { ProtectedRoute, PublicOnlyRoute } from '../features/auth/ProtectedRoute.jsx'
 import LoginPage from '../features/auth/pages/LoginPage.jsx'
+import ForgotPasswordPage from '../features/auth/pages/ForgotPasswordPage.jsx'
 import ChangeInitialPasswordPage from '../features/auth/pages/ChangeInitialPasswordPage.jsx'
 import CategoryPage from '../features/categories/pages/CategoryPage.jsx'
 import DashboardPage from '../features/dashboard/pages/DashboardPage.jsx'
+import DealerPage from '../features/dealers/pages/DealerPage.jsx'
+import DealerRequestPage from '../features/dealer-requests/pages/DealerRequestPage.jsx'
 import { ForbiddenPage, NotFoundPage } from '../features/integration/ErrorPages.jsx'
+import IdentificationPage from '../features/identification/pages/IdentificationPage.jsx'
 import PendingFeaturePage from '../features/integration/PendingFeaturePage.jsx'
-import ProductPage from '../features/products/pages/ProductPage.jsx'
+import SupplierPage from '../features/suppliers/pages/SupplierPage.jsx'
+import ProductPage, { AuditPage, ExportPage, ImportPage } from '../features/products/pages/ProductPage.jsx'
 import UnitPage from '../features/units/pages/UnitPage.jsx'
 import UserAdminPage from '../features/users/pages/UserAdminPage.jsx'
 import RolesPage from '../features/roles/pages/RolesPage.jsx'
+import StocktakingPage from '../features/stocktaking/pages/StocktakingPage.jsx'
+import AlertsPage from '../features/alerts/pages/AlertsPage.jsx'
+import InventoryPage from '../features/inventory/pages/InventoryPage.jsx'
 import AuditLogPage from '../features/audit/pages/AuditLogPage.jsx'
 import AuthLayout from '../shared/layout/AuthLayout.jsx'
 import MainLayout from '../shared/layout/MainLayout.jsx'
 
-const activePages = { dashboard: <DashboardPage />, products: <ProductPage />, categories: <CategoryPage />, units: <UnitPage />, users: <UserAdminPage />, roles: <RolesPage />, audit: <AuditLogPage /> }
+const activePages = {
+  dashboard: <DashboardPage />,
+  products: <ProductPage />,
+  categories: <CategoryPage />,
+  units: <UnitPage />,
+  dealers: <DealerPage />,
+  'dealer-requests': <DealerRequestPage />,
+  identification: <IdentificationPage />,
+  users: <UserAdminPage />,
+  roles: <RolesPage />,
+  stocktaking: <StocktakingPage />,
+  alerts: <AlertsPage />,
+  inventory: <InventoryPage />,
+  inbound: <ImportPage />,
+  outbound: <ExportPage />,
+  audit: <AuditPage />,
+  suppliers: <SupplierPage />,
+}
 
 function HomeRedirect() {
   const { currentUser } = useAuth()
@@ -26,14 +51,22 @@ function HomeRedirect() {
 function AuthorizedPage({ route }) {
   const { currentUser } = useAuth()
   if (!canAccessRoute(currentUser?.role, route.path)) return <Navigate to="/forbidden" replace />
+  if (route.path === '/admin/audit') return <AuditLogPage />
   return activePages[route.module] ?? <PendingFeaturePage path={route.path} />
 }
 
 export default function AppRouter() {
   return <Routes>
-    <Route element={<PublicOnlyRoute />}><Route element={<AuthLayout />}><Route path="/login" element={<LoginPage />} /></Route></Route>
+    <Route element={<PublicOnlyRoute />}>
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      </Route>
+    </Route>
     <Route element={<ProtectedRoute />}>
-      <Route element={<AuthLayout />}><Route path="/change-password" element={<ChangeInitialPasswordPage />} /></Route>
+      <Route element={<AuthLayout />}>
+        <Route path="/change-password" element={<ChangeInitialPasswordPage />} />
+      </Route>
       <Route path="/forbidden" element={<ForbiddenPage />} />
       <Route element={<MainLayout />}>
         <Route index element={<HomeRedirect />} />
