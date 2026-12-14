@@ -156,8 +156,12 @@ function DisposalForm({ onClose, onCreated }) {
 }
 
 function EvidenceForm({ outbound, onUploaded }) {
+  const completionRequired = outbound.outboundType === 'DISPOSAL' && outbound.status === 'APPROVED'
   const defaultType = outbound.outboundType === 'DISPOSAL'
-    ? (outbound.status === 'APPROVED' ? 'DISPOSAL_COMPLETED' : 'CONDITION') : 'PACKING'
+    ? (completionRequired ? 'DISPOSAL_COMPLETED' : 'CONDITION') : 'PACKING'
+  const evidenceOptions = completionRequired
+    ? [['DISPOSAL_COMPLETED', EVIDENCE_LABELS.DISPOSAL_COMPLETED]]
+    : Object.entries(EVIDENCE_LABELS)
   const [file, setFile] = useState(null)
   const [evidenceType, setEvidenceType] = useState(defaultType)
   const [note, setNote] = useState('')
@@ -171,7 +175,7 @@ function EvidenceForm({ outbound, onUploaded }) {
     setError('')
     try {
       await outboundApi.addEvidence(outbound.id, { file, evidenceType, note })
-      onUploaded()
+      await onUploaded()
     } catch (requestError) {
       setError(requestError.message)
     } finally {
@@ -180,9 +184,9 @@ function EvidenceForm({ outbound, onUploaded }) {
   }
 
   return <form className="outbound-evidence-form" onSubmit={upload}>
-    <strong>Thêm minh chứng</strong>
-    <Select value={evidenceType} onChange={(event) => setEvidenceType(event.target.value)}>
-      {Object.entries(EVIDENCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+    <strong>{completionRequired ? 'Minh chứng đã hoàn tất tiêu hủy (bắt buộc)' : 'Thêm minh chứng'}</strong>
+    <Select value={evidenceType} onChange={(event) => setEvidenceType(event.target.value)} disabled={completionRequired}>
+      {evidenceOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </Select>
     <Input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
     <Input value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} placeholder="Ghi chú cho minh chứng (không bắt buộc)" />
@@ -199,6 +203,8 @@ function OutboundDetail({ detail, role, onClose, onChanged }) {
   const isStaff = role === ROLES.WAREHOUSE_STAFF
   const isManager = role === ROLES.WAREHOUSE_MANAGER
   const canUpload = isStaff && !['CONFIRMED', 'CANCELLED', 'REJECTED', 'PENDING_APPROVAL'].includes(outbound.status)
+  const completionEvidenceRequired = isStaff && outbound.outboundType === 'DISPOSAL' && outbound.status === 'APPROVED'
+  const hasCompletionEvidence = detail.evidences.some((evidence) => evidence.evidenceType === 'DISPOSAL_COMPLETED')
 
   const refresh = useCallback(async () => {
     const result = await outboundApi.get(outbound.id)
@@ -259,6 +265,7 @@ function OutboundDetail({ detail, role, onClose, onChanged }) {
         </div>}
       </section>
 
+      {completionEvidenceRequired && !hasCompletionEvidence && <p className="outbound-warning" role="status">Bạn phải tải minh chứng “Đã tiêu hủy” trước khi có thể xác nhận hủy hàng và cập nhật tồn kho.</p>}
       {canUpload && <EvidenceForm key={`${outbound.id}-${outbound.status}-${detail.evidences.length}`} outbound={outbound} onUploaded={refresh} />}
 
       {isManager && outbound.outboundType === 'DISPOSAL' && outbound.status === 'PENDING_APPROVAL' && <div className="outbound-review">
@@ -273,7 +280,7 @@ function OutboundDetail({ detail, role, onClose, onChanged }) {
         <Button variant="danger" disabled={busy || !rejectReason.trim()} onClick={() => act(() => outboundApi.reject(outbound.id, rejectReason.trim()), 'Đã từ chối phiếu xuất hủy.')}>Từ chối</Button>
         <Button disabled={busy} onClick={() => act(() => outboundApi.approve(outbound.id), 'Đã duyệt phiếu xuất hủy.')}>Phê duyệt</Button>
       </>}
-      {isStaff && ((outbound.outboundType === 'DEALER' && outbound.status === 'DRAFT') || (outbound.outboundType === 'DISPOSAL' && outbound.status === 'APPROVED')) && <Button disabled={busy} onClick={() => act(() => outboundApi.confirm(outbound.id), 'Đã xác nhận xuất kho và cập nhật tồn.')}>Xác nhận đã xuất</Button>}
+      {isStaff && ((outbound.outboundType === 'DEALER' && outbound.status === 'DRAFT') || (outbound.outboundType === 'DISPOSAL' && outbound.status === 'APPROVED')) && <Button disabled={busy || (completionEvidenceRequired && !hasCompletionEvidence)} title={completionEvidenceRequired && !hasCompletionEvidence ? 'Hãy tải minh chứng đã hoàn tất tiêu hủy trước.' : undefined} onClick={() => act(() => outboundApi.confirm(outbound.id), 'Đã xác nhận xuất kho và cập nhật tồn.')}>{outbound.outboundType === 'DISPOSAL' ? 'Xác nhận đã hủy hàng' : 'Xác nhận đã xuất'}</Button>}
     </div>
   </Modal>
 }

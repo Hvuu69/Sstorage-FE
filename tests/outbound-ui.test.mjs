@@ -96,3 +96,12 @@ test('staff queue loads newest requests first and manager filters cancel stale r
   assert.match(source, /\{ signal: controller\.signal \}/)
   assert.match(source, /Tất cả trạng thái/)
 })
+
+test('approved disposal cannot be confirmed before completion evidence is uploaded', async () => {
+  const source = await readFile(new URL('../src/features/outbound/pages/OutboundPage.jsx', import.meta.url), 'utf8')
+  assert.match(source, /\? \[\['DISPOSAL_COMPLETED', EVIDENCE_LABELS\.DISPOSAL_COMPLETED\]\]/)
+  assert.match(source, /evidence\.evidenceType === 'DISPOSAL_COMPLETED'/)
+  assert.match(source, /Bạn phải tải minh chứng “Đã tiêu hủy”/)
+  assert.match(source, /completionEvidenceRequired && !hasCompletionEvidence/)
+  assert.match(source, /Xác nhận đã hủy hàng/)
+})
