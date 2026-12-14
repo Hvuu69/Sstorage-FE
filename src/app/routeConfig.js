@@ -22,7 +22,7 @@ export const appRoutes = Object.freeze([
   { path: '/dealer-requests', label: 'Yêu cầu đại lý', icon: '◩', group: 'Vận hành', roles: [MANAGER, DEALER], module: 'dealer-requests', status: 'active' },
 
   { path: '/inbound', label: 'Nhập kho', icon: '↘', group: 'Vận hành', roles: [MANAGER, STAFF], module: 'inbound', status: 'pending' },
-  { path: '/outbound', label: 'Xuất kho', icon: '↗', group: 'Vận hành', roles: [MANAGER, STAFF], module: 'outbound', status: 'pending' },
+  { path: '/outbound', label: 'Xuất kho', icon: '↗', group: 'Vận hành', roles: [MANAGER, STAFF], module: 'outbound', status: 'active' },
 
   { path: '/inventory', label: 'Tồn kho', icon: '▤', group: 'Kiểm soát', roles: [MANAGER, STAFF], module: 'inventory', status: 'active' },
   { path: '/stocktaking', label: 'Kiểm kê', icon: '☷', group: 'Kiểm soát', roles: [MANAGER, STAFF], module: 'stocktaking', status: 'active' },

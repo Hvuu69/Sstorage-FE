@@ -13,7 +13,7 @@ test.afterEach(() => {
 })
 
 test('central route registry contains every required path exactly once', () => {
-  const required = ['/dashboard', '/products', '/categories', '/units', '/suppliers', '/dealers', '/dealer-requests', '/inbound', '/outbound', '/inventory', '/stocktaking', '/identification', '/ai-forecast', '/alerts', '/reports', '/admin/users', '/admin/roles', '/admin/audit']
+  const required = ['/dashboard', '/products', '/categories', '/units', '/suppliers', '/dealers', '/dealer-requests', '/inbound', '/outbound', '/inventory', '/stocktaking', '/notifications', '/identification', '/ai-forecast', '/alerts', '/reports', '/admin/users', '/admin/roles', '/admin/audit']
   assert.deepEqual([...new Set(appRoutes.map((route) => route.path))].sort(), required.sort())
 })
 

@@ -33,9 +33,10 @@ import SupplierPage from '../features/suppliers/pages/SupplierPage.jsx'
 
 import ProductPage, {
   AuditPage,
-  ExportPage,
   ImportPage,
 } from '../features/products/pages/ProductPage.jsx'
+
+import OutboundPage from '../features/outbound/pages/OutboundPage.jsx'
 
 import UnitPage from '../features/units/pages/UnitPage.jsx'
 import UserAdminPage from '../features/users/pages/UserAdminPage.jsx'
@@ -68,7 +69,7 @@ const activePages = {
   alerts: <AlertsPage />,
   inventory: <InventoryPage />,
   inbound: <ImportPage />,
-  outbound: <ExportPage />,
+  outbound: <OutboundPage />,
   audit: <AuditPage />,
   suppliers: <SupplierPage />,
 }
