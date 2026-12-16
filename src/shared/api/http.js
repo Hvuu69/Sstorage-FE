@@ -47,15 +47,16 @@ export function normalizePage(page = {}) {
   }
 }
 
-async function executeRequest(url, fetchOptions, headers, token, skipAuthRedirect) {
+async function executeRequest(url, fetchOptions, headers, token, skipAuthRedirect, responseType) {
   let response
+  const isFormData = typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData
   try {
     response = await fetch(url, {
       ...fetchOptions,
       credentials: 'omit',
       headers: {
         Accept: 'application/json',
-        ...(fetchOptions.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(fetchOptions.body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
@@ -80,12 +81,13 @@ async function executeRequest(url, fetchOptions, headers, token, skipAuthRedirec
   }
 
   if (response.status === 204) return null
+  if (responseType === 'blob') return response.blob()
   const contentType = response.headers.get('content-type') ?? ''
   return contentType.includes('json') ? response.json() : response.text()
 }
 
 export async function request(path, options = {}) {
-  const { query, headers, skipAuth = false, skipAuthRedirect = false, ...fetchOptions } = options
+  const { query, headers, skipAuth = false, skipAuthRedirect = false, responseType, ...fetchOptions } = options
   const token = skipAuth ? null : await accessTokenProvider()
   const url = `${API_BASE_URL}${path}${buildQuery(query)}`
   const method = (fetchOptions.method ?? 'GET').toUpperCase()
@@ -94,7 +96,7 @@ export async function request(path, options = {}) {
 
   if (requestKey && pendingGetRequests.has(requestKey)) return pendingGetRequests.get(requestKey)
 
-  const operation = executeRequest(url, fetchOptions, headers, token, skipAuthRedirect)
+  const operation = executeRequest(url, fetchOptions, headers, token, skipAuthRedirect, responseType)
   if (requestKey) pendingGetRequests.set(requestKey, operation)
 
   try {
