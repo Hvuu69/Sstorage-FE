@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { appRoutes, canAccessRoute, firstRouteForRole } from './routeConfig.js'
+import { appRoutes, canAccessRoute, firstRouteForRole, routeByPath } from './routeConfig.js'
 import { useAuth } from '../features/auth/authContext.js'
 import { ProtectedRoute, PublicOnlyRoute } from '../features/auth/ProtectedRoute.jsx'
 import LoginPage from '../features/auth/pages/LoginPage.jsx'
@@ -19,6 +19,8 @@ import UserAdminPage from '../features/users/pages/UserAdminPage.jsx'
 import RolesPage from '../features/roles/pages/RolesPage.jsx'
 import StocktakingPage from '../features/stocktaking/pages/StocktakingPage.jsx'
 import AlertsPage from '../features/alerts/pages/AlertsPage.jsx'
+import AiForecastPage from '../features/ai-forecast/pages/AiForecastPage.jsx'
+import ReportsPage from '../features/reports/pages/ReportsPage.jsx'
 import InventoryPage from '../features/inventory/pages/InventoryPage.jsx'
 import AuditLogPage from '../features/audit/pages/AuditLogPage.jsx'
 import AuthLayout from '../shared/layout/AuthLayout.jsx'
@@ -36,6 +38,8 @@ const activePages = {
   roles: <RolesPage />,
   stocktaking: <StocktakingPage />,
   alerts: <AlertsPage />,
+  'ai-forecast': <AiForecastPage />,
+  reports: <ReportsPage />,
   inventory: <InventoryPage />,
   inbound: <ImportPage />,
   outbound: <ExportPage />,
@@ -70,6 +74,7 @@ export default function AppRouter() {
       <Route path="/forbidden" element={<ForbiddenPage />} />
       <Route element={<MainLayout />}>
         <Route index element={<HomeRedirect />} />
+        <Route path="/ai-assistant" element={<AuthorizedPage route={routeByPath('/ai-forecast')} />} />
         {appRoutes.map((route) => <Route key={route.path} path={route.path} element={<AuthorizedPage route={route} />} />)}
       </Route>
     </Route>

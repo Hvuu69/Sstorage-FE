@@ -93,7 +93,17 @@ export default function AuthProvider({ children, initialUser = null, authAdapter
     },
     async logout() {
       try { await authAdapter?.logout?.() }
-      finally { setCurrentUser(null); storeUser(null) }
+      finally {
+        if (typeof sessionStorage !== 'undefined') {
+          try {
+            Object.keys(sessionStorage)
+              .filter((k) => k.startsWith('smartwh_ai_active_session_v1:'))
+              .forEach((k) => sessionStorage.removeItem(k))
+          } catch { /* ignore */ }
+        }
+        setCurrentUser(null)
+        storeUser(null)
+      }
     },
   }), [authAdapter, authorizationError, currentUser, loading])
 
