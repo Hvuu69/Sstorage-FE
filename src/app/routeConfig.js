@@ -13,7 +13,7 @@ const {
 } = ROLES
 
 export const appRoutes = Object.freeze([
-  { path: '/dashboard', label: 'Tổng quan', icon: '◈', group: 'Vận hành', roles: [MANAGER], module: 'dashboard', status: 'foundation' },
+  { path: '/dashboard', label: 'Tổng quan', icon: '◈', group: 'Vận hành', roles: [MANAGER], module: 'dashboard', status: 'foundation', showApiStatus: false },
   { path: '/products', label: 'Sản phẩm', icon: '▦', group: 'Danh mục', roles: [MANAGER, STAFF, DEALER], module: 'products', status: 'active' },
   { path: '/categories', label: 'Danh mục', icon: '◇', group: 'Danh mục', roles: [MANAGER], module: 'categories', status: 'active' },
   { path: '/units', label: 'Đơn vị tính', icon: '◫', group: 'Danh mục', roles: [MANAGER], module: 'units', status: 'active' },
@@ -21,7 +21,7 @@ export const appRoutes = Object.freeze([
   { path: '/dealers', label: 'Đại lý', icon: '◎', group: 'Đối tác', roles: [MANAGER], module: 'dealers', status: 'active' },
   { path: '/dealer-requests', label: 'Yêu cầu đại lý', icon: '◩', group: 'Vận hành', roles: [MANAGER, DEALER], module: 'dealer-requests', status: 'active' },
 
-  { path: '/inbound', label: 'Nhập kho', icon: '↘', group: 'Vận hành', roles: [MANAGER, STAFF], module: 'inbound', status: 'pending' },
+  { path: '/inbound', label: 'Nhập kho', icon: '↘', group: 'Vận hành', roles: [MANAGER, STAFF], module: 'inbound', status: 'pending', showApiStatus: false },
   { path: '/outbound', label: 'Xuất kho', icon: '↗', group: 'Vận hành', roles: [MANAGER, STAFF], module: 'outbound', status: 'active' },
 
   { path: '/inventory', label: 'Tồn kho', icon: '▤', group: 'Kiểm soát', roles: [MANAGER, STAFF], module: 'inventory', status: 'active' },
